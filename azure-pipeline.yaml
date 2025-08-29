@@ -1,0 +1,96 @@
+trigger:
+  branches:
+    include:
+      - main
+      - deploy-pipeline
+
+variables:
+  buildConfiguration: "Release"
+
+stages:
+  - stage: Build_Web_API
+    displayName: "Build Web API"
+    jobs:
+      - job: Build
+        pool:
+          vmImage: "ubuntu-latest"
+
+        variables:
+          dotnetSdkVersion: "8.x"
+
+        steps:
+          - task: UseDotNet@2
+            displayName: "Install .NET SDK"
+            inputs:
+              version: "$(dotnetSdkVersion)"
+
+          - task: DotNetCoreCLI@2
+            displayName: "Restore project"
+            inputs:
+              command: "restore"
+              projects: "**/WatchListApi.csproj"
+
+          - task: DotNetCoreCLI@2
+            displayName: "Build Project"
+            inputs:
+              command: "build"
+              projects: "**/WatchListApi.csproj"
+              arguments: "--no-restore --configuration $(buildConfiguration)"
+
+          - task: DotNetCoreCLI@2
+            displayName: "Publish Project"
+            inputs:
+              command: "publish"
+              projects: "**/WatchListApi.csproj"
+              arguments: "--no-build --configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/$(buildConfiguration)"
+              publishWebProjects: false
+              zipAfterPublish: true
+
+          - publish: "$(Build.ArtifactStagingDirectory)"
+            artifact: drop
+
+  - stage: Deploy_Web_API
+    displayName: "Deploy Web API"
+    dependsOn: Build_Web_API
+    jobs:
+      - deployment: Deploy
+        pool:
+          vmImage: "ubuntu-latest"
+        environment: "Johnmelr-Environment"
+        variables:
+          - group: DevOps_JohnMelR
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: current
+                  artifact: drop
+                - task: AzureAppServiceSettings@1
+                  displayName: "Set up appSettings"
+                  inputs:
+                    azureSubscription: "Watchlist - Connection"
+                    appName: "watchlist-devops-johnmelr"
+                    resourceGroupName: "johnmelr-devops-rg"
+                    appSettings: |
+                      [
+                        {
+                          "name": "KeyVault__ClientId",
+                          "value": "$(KeyVaultClientId)"
+                        },
+                        {
+                          "name": "KeyVault__ClientSecret",
+                          "value": "$(KeyVaultClientSecret)"
+                        },
+                        {
+                          "name": "KeyVault__TenantId",
+                          "value": "$(KeyVaultTenantId)"
+                        }
+                      ]
+                - task: AzureWebApp@1
+                  displayName: "Deploy Web API"
+                  inputs:
+                    azureSubscription: "Watchlist - Connection"
+                    appType: "webAppLinux"
+                    appName: "watchlist-devops-johnmelr"
+                    package: "$(Pipeline.Workspace)/drop/$(buildConfiguration)/*.zip"
+                    runtimeStack: "DOTNETCORE|8.0"

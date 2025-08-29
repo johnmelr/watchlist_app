@@ -1,0 +1,68 @@
+trigger:
+  branches:
+    include:
+      - powershell-script
+
+pool:
+  vmImage: "ubuntu-latest"
+
+stages:
+  - stage: InlinePowershell
+    displayName: "Print env variable with inline Powershell"
+
+    jobs:
+      - deployment: InlinePowershellJob
+        pool:
+          vmImage: "ubuntu-latest"
+        environment: Johnmelr-Environment
+        variables:
+          - group: DevOps_JohnMelR
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: PowerShell@2
+                  displayName: "Print env variable"
+                  inputs:
+                    targetType: "inline"
+                    script: |
+                      Write-Host "$env:SAMPLE_VARIABLE"
+                      Write-Host "Build ID is: $env:BUILD_BUILDID"
+
+  - stage: PowershellFromFile1
+    displayName: "Write to file with Powershell script"
+    dependsOn: InlinePowershell
+
+    jobs:
+      - job: PowershellFromFile1Job
+        pool:
+          vmImage: "ubuntu-latest"
+        steps:
+          - task: PowerShell@2
+            displayName: "Write to file"
+            inputs:
+              targetType: "filePath"
+              filePath: "shell-script1.ps1"
+
+          - task: PublishPipelineArtifact@1
+            displayName: "Copy output file from previous pipeline"
+            inputs:
+              targetPath: "output.txt"
+              artifact: "powershellOutput"
+              publishLocation: "pipeline"
+
+  - stage: PowershellFromFile2
+    displayName: "Powershell with Arguments"
+    dependsOn: PowershellFromFile1
+
+    jobs:
+      - job: PowershellFromFile2Job
+        pool:
+          vmImage: "ubuntu-latest"
+        steps:
+          - task: PowerShell@2
+            displayName: "Run powershell script with arguments using script file."
+            inputs:
+              targetType: "filePath"
+              arguments: $(Build.BuildId)
+              filePath: "shell-script2.ps1"

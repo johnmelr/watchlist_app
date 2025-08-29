@@ -1,0 +1,74 @@
+﻿@model IEnumerable<WatchListApp.Models.WatchListUserDTO>
+@using System.Text.Json;
+
+@{
+    ViewData["Title"] = "Home Page";
+
+    var items = Model.ToList();
+}
+
+<div class="container-fluid">
+    <div class="text-center">
+        <h1 class="display-4">Watchlist</h1>
+    </div>
+
+    <div class="table-container container"> 
+        @for (int i = 0; i < Model.Count(); i++)
+        {
+            var user = items[i];
+
+            <h3>@user.FirstName @user.LastName</h3>
+            <h4>@@@user.Username</h4>
+
+            <h4>Anime List</h4>
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Episodes</th>
+                        <th>Studio</th>
+                        <th>Year</th>
+                        <th>Rating</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var anime in user.AnimeLists)
+                    {
+                        <tr>
+                            <td>@anime.Anime.Title</td>
+                            <td>@anime.Anime.Episodes</td>
+                            <td>@anime.Anime.Studio</td>
+                            <td>@anime.Anime.ReleaseYear</td>
+                            <td>@anime.Anime.Rating</td>
+                            <td>@anime.Status</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <h4>Movies List</h4>
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Release Year</th>
+                        <th>Rating</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var movie in user.MoviesLists)
+                    {
+                        <tr>
+                            <td>@movie.Movie.Title</td>
+                            <td>@movie.Movie.ReleaseYear</td>
+                            <td>@movie.Movie.Rating</td>
+                            <td>@movie.Status</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

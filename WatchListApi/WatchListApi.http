@@ -1,0 +1,8 @@
+@WatchListApi_HostAddress = http://localhost:5177
+
+GET {{WatchListApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+GET {{WatchListApi_HostAddress}}/api/WatchList
+
